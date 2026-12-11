@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel e o Núcleo Apagado — Jogo Arcade & Documentação</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Press Start 2P para detalhes retrô -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            arcade: ['"Press Start 2P"', 'monospace'],
+          },
+          colors: {
+            bgDark: '#0a0a18',
+            panelDark: '#12122b',
+            cardDark: '#16163a',
+            neonYellow: '#ffd400',
+            neonPurple: '#a84bff',
+            neonCyan: '#38e8ff',
+            neonPink: '#ff4b6e',
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float': 'float 4s ease-in-out infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-8px)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #0a0a18;
+      color: #f1f1ff;
+      overflow-x: hidden;
+    }
+
+    /* Grade sutil estilo arcade no fundo */
+    .bg-arcade-grid {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(59, 108, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(59, 108, 255, 0.06) 1px, transparent 1px);
+    }
+
+    /* Brilhos Neon */
+    .glow-yellow {
+      box-shadow: 0 0 25px rgba(255, 212, 0, 0.35);
+    }
+    .glow-yellow:hover {
+      box-shadow: 0 0 35px rgba(255, 212, 0, 0.6);
+    }
+    .glow-purple {
+      box-shadow: 0 0 25px rgba(168, 75, 255, 0.25);
+    }
+    .glow-cyan {
+      box-shadow: 0 0 25px rgba(56, 232, 255, 0.25);
+    }
+
+    /* Conectores do Fluxograma */
+    .flow-arrow-down {
+      width: 2px;
+      height: 28px;
+      background: linear-gradient(to bottom, #38e8ff, #a84bff);
+      margin: 0 auto;
+      position: relative;
+    }
+    .flow-arrow-down::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: -4px;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid #a84bff;
+    }
+
+    /* Scrollbar personalizada */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0a18;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27275c;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #ffd400;
+    }
+  </style>
+</head>
+<body class="bg-arcade-grid antialiased selection:bg-neonYellow selection:text-bgDark">
+
+  <!-- ==================== BARRA DE NAVEGAÇÃO ==================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-bgDark/85 border-b border-indigo-950/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-8 h-8 rounded-full bg-neonYellow flex items-center justify-center relative shadow-md group-hover:scale-110 transition-transform">
+          <!-- Boca estilo Pac-Man em CSS -->
+          <div class="w-0 h-0 border-t-[7px] border-t-transparent border-b-[7px] border-b-transparent border-r-[11px] border-r-bgDark absolute right-0"></div>
+        </div>
+        <span class="font-bold tracking-tight text-white text-sm sm:text-base">
+          Pixel <span class="text-neonYellow">&amp;</span> o Núcleo Apagado
+        </span>
+      </a>
+
+      <!-- Links Desktop -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-indigo-200">
+        <a href="#sobre" class="hover:text-neonYellow transition-colors">História &amp; Mecânicas</a>
+        <a href="#fluxograma" class="hover:text-neonCyan transition-colors">Fluxograma</a>
+        <a href="#como-foi-feito" class="hover:text-neonPurple transition-colors">Como Foi Feito</a>
+      </nav>
+
+      <!-- Botão Rápido Header -->
+      <button onclick="openGameModal()" class="bg-neonYellow hover:bg-yellow-300 text-bgDark font-bold text-xs sm:text-sm px-4 py-2 rounded-full transition-all transform hover:scale-105 glow-yellow flex items-center gap-2 cursor-pointer">
+        <span>▶</span> Jogar Agora
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 1. HERO SECTION ==================== -->
+  <section class="relative pt-14 pb-20 sm:pt-20 sm:pb-28 px-4 sm:px-6 overflow-hidden">
+    <!-- Efeitos de luz no fundo -->
+    <div class="absolute top-10 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-neonPurple/20 blur-[120px] rounded-full pointer-events-none"></div>
+    <div class="absolute bottom-0 right-10 w-[300px] h-[300px] bg-neonCyan/10 blur-[100px] rounded-full pointer-events-none"></div>
+
+    <div class="max-w-5xl mx-auto text-center relative z-10">
+      <!-- Badge Projeto Escolar -->
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cardDark/90 border border-indigo-500/30 text-xs font-semibold text-neonCyan mb-6">
+        <span class="w-2 h-2 rounded-full bg-neonCyan animate-ping"></span>
+        PROJETO ESCOLAR INTERATIVO • HTML5 CANVAS
+      </div>
+
+      <!-- Título Principal -->
+      <h1 class="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white mb-6 leading-tight">
+        Pixel e o <span class="text-transparent bg-clip-text bg-gradient-to-r from-neonYellow via-amber-300 to-yellow-500">Núcleo Apagado</span>
+      </h1>
+
+      <!-- Subtítulo -->
+      <p class="max-w-2xl mx-auto text-base sm:text-lg text-indigo-200/90 leading-relaxed mb-10">
+        Um jogo arcade estilo <strong>Pac-Man</strong> com narrativa original dividida em <strong>3 capítulos</strong>, inteligência artificial progressiva, poderes especiais e trilha sonora sintetizada em tempo real.
+      </p>
+
+      <!-- Botões de Ação -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+        <button onclick="openGameModal()" class="w-full sm:w-auto px-8 py-4 rounded-full bg-neonYellow hover:bg-yellow-300 text-bgDark font-extrabold text-base sm:text-lg tracking-wide transition-all transform hover:-translate-y-1 glow-yellow flex items-center justify-center gap-3 cursor-pointer">
+          <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          ACESSAR O JOGO AGORA
+        </button>
+
+        <a href="#fluxograma" class="w-full sm:w-auto px-7 py-4 rounded-full bg-cardDark hover:bg-indigo-900/60 border border-indigo-500/40 text-white font-semibold text-base transition-all flex items-center justify-center gap-2">
+          <span>Ver Fluxograma &amp; Código</span>
+          <span>↓</span>
+        </a>
+      </div>
+
+      <!-- Mini Preview Ilustrativo Arcade -->
+      <div class="mt-14 max-w-2xl mx-auto bg-panelDark/90 border border-indigo-500/30 rounded-2xl p-4 sm:p-6 shadow-2xl animate-float">
+        <div class="flex items-center justify-between text-xs font-mono text-indigo-300 mb-3 pb-2 border-b border-indigo-900/70">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+            <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+            <span class="ml-2 text-indigo-400">pixelandia_core.exe</span>
+          </div>
+          <span class="text-neonYellow font-bold">60 FPS • 100% NATIVE JS</span>
+        </div>
+
+        <!-- Representação visual dos personagens em SVG -->
+        <div class="py-6 px-4 bg-[#05050f] rounded-xl border border-indigo-950 flex flex-wrap items-center justify-around gap-6">
+          <!-- Pixel -->
+          <div class="flex flex-col items-center gap-2">
+            <svg width="48" height="48" viewBox="0 0 48 48">
+              <path d="M24,24 L42,12 A21,21 0 1,0 42,36 Z" fill="#ffd400"/>
+            </svg>
+            <span class="text-xs font-bold text-neonYellow">Pixel (Zeladora)</span>
+          </div>
+
+          <!-- Faíscas -->
+          <div class="flex items-center gap-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ffe9a8] shadow-[0_0_8px_#ffe9a8]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ffe9a8] shadow-[0_0_8px_#ffe9a8]"></span>
+            <span class="w-5 h-5 rounded-full bg-white animate-ping"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ffe9a8] shadow-[0_0_8px_#ffe9a8]"></span>
+          </div>
+
+          <!-- Glitches -->
+          <div class="flex items-center gap-4">
+            <div class="flex flex-col items-center gap-2">
+              <svg width="44" height="44" viewBox="0 0 44 44">
+                <circle cx="22" cy="24" r="15" fill="#ff3b3b"/>
+                <polygon points="9,16 11,4 19,11" fill="#ff3b3b"/>
+                <polygon points="35,16 33,4 25,11" fill="#ff3b3b"/>
+                <circle cx="17" cy="21" r="3.5" fill="#fff"/>
+                <circle cx="27" cy="21" r="3.5" fill="#fff"/>
+                <circle cx="18" cy="21" r="1.8" fill="#111"/>
+                <circle cx="28" cy="21" r="1.8" fill="#111"/>
+                <path d="M13,14 L20,17 M31,14 L24,17" stroke="#111" stroke-width="2.2"/>
+              </svg>
+              <span class="text-xs font-bold text-rose-400">Mestre Glitch</span>
+            </div>
+            <div class="flex flex-col items-center gap-2">
+              <svg width="44" height="44" viewBox="0 0 44 44">
+                <circle cx="22" cy="24" r="15" fill="#38e8ff"/>
+                <polygon points="9,16 11,4 19,11" fill="#38e8ff"/>
+                <polygon points="35,16 33,4 25,11" fill="#38e8ff"/>
+                <circle cx="17" cy="21" r="3.5" fill="#fff"/>
+                <circle cx="27" cy="21" r="3.5" fill="#fff"/>
+                <circle cx="16" cy="21" r="1.8" fill="#111"/>
+                <circle cx="26" cy="21" r="1.8" fill="#111"/>
+              </svg>
+              <span class="text-xs font-bold text-neonCyan">Glitch Ciano</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. SOBRE O JOGO & MECÂNICAS ==================== -->
+  <section id="sobre" class="py-16 sm:py-24 px-4 sm:px-6 border-t border-indigo-950/80 bg-panelDark/30">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <span class="text-xs font-bold tracking-widest uppercase text-neonYellow">Enredo &amp; Jogabilidade</span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-2 mb-4">Sobre o Jogo &amp; Mecânicas</h2>
+        <p class="text-indigo-200 text-sm sm:text-base leading-relaxed">
+          Em <strong>Pixelândia</strong>, tudo brilha graças ao Núcleo — um coração de luz no centro do mundo. Quando o Núcleo se apaga e os <strong>Glitches</strong> espalham as Faíscas de energia, apenas <strong>Pixel</strong>, a zeladora amarela, permanece acordada para restaurar a luz antes do amanhecer.
+        </p>
+      </div>
+
+      <!-- Os 3 Capítulos -->
+      <h3 class="text-lg sm:text-xl font-bold text-white mb-6 flex items-center gap-2">
+        <span class="w-2 h-6 rounded bg-neonYellow inline-block"></span>
+        Jornada em 3 Capítulos Progressivos
+      </h3>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+        <!-- Capítulo 1 -->
+        <div class="bg-cardDark/80 border border-blue-500/40 rounded-2xl p-6 hover:border-blue-400 transition-all">
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-bold">CAPÍTULO 1</span>
+            <span class="text-xs text-indigo-300 font-mono">2 Glitches • Vel. 4.0</span>
+          </div>
+          <h4 class="text-xl font-bold text-white mb-2">Os Corredores</h4>
+          <p class="text-sm text-indigo-200/85 leading-relaxed">
+            Pixel entra nos corredores silenciosos onde dois Glitches vigiam a entrada. Ideal para dominar a movimentação, aprender o efeito das Faíscas grandes e testar os Fragmentos de Código.
+          </p>
+        </div>
+
+        <!-- Capítulo 2 -->
+        <div class="bg-cardDark/80 border border-purple-500/40 rounded-2xl p-6 hover:border-purple-400 transition-all">
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 text-xs font-bold">CAPÍTULO 2</span>
+            <span class="text-xs text-indigo-300 font-mono">3 Glitches • Vel. 4.6</span>
+          </div>
+          <h4 class="text-xl font-bold text-white mb-2">Os Arquivos Perdidos</h4>
+          <p class="text-sm text-indigo-200/85 leading-relaxed">
+            Nas salas de memória, três Glitches mais rápidos e inteligentes cercam os caminhos. Cada Faísca recuperada devolve as lembranças aos moradores de Pixelândia.
+          </p>
+        </div>
+
+        <!-- Capítulo 3 -->
+        <div class="bg-cardDark/80 border border-rose-500/40 rounded-2xl p-6 hover:border-rose-400 transition-all">
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-bold">CAPÍTULO 3</span>
+            <span class="text-xs text-indigo-300 font-mono">4 Glitches • Vel. 5.2</span>
+          </div>
+          <h4 class="text-xl font-bold text-white mb-2">O Núcleo</h4>
+          <p class="text-sm text-indigo-200/85 leading-relaxed">
+            O confronto final no coração do mundo contra quatro inimigos, liderados pelo <strong>Mestre dos Glitches</strong>. Recolha todas as Faíscas para revelar o segredo do Núcleo!
+          </p>
+        </div>
+      </div>
+
+      <!-- Os 5 Poderes (Fragmentos de Código) -->
+      <h3 class="text-lg sm:text-xl font-bold text-white mb-6 flex items-center gap-2">
+        <span class="w-2 h-6 rounded bg-neonCyan inline-block"></span>
+        Fragmentos de Código (5 Poderes Especiais)
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-12">
+        <div class="bg-cardDark border border-indigo-800/70 rounded-2xl p-5 text-center hover:-translate-y-1 transition-transform">
+          <div class="text-3xl mb-3">⚡</div>
+          <h4 class="font-bold text-neonYellow mb-1">Turbo</h4>
+          <p class="text-xs text-indigo-200 leading-relaxed">Aumenta a velocidade de Pixel de 6.0 para 8.5 por 6 segundos com rastro luminoso.</p>
+        </div>
+
+        <div class="bg-cardDark border border-indigo-800/70 rounded-2xl p-5 text-center hover:-translate-y-1 transition-transform">
+          <div class="text-3xl mb-3">🛡️</div>
+          <h4 class="font-bold text-sky-400 mb-1">Escudo</h4>
+          <p class="text-xs text-indigo-200 leading-relaxed">Cria uma barreira energética por 12s que absorve um impacto direto de um Glitch.</p>
+        </div>
+
+        <div class="bg-cardDark border border-indigo-800/70 rounded-2xl p-5 text-center hover:-translate-y-1 transition-transform">
+          <div class="text-3xl mb-3">❄️</div>
+          <h4 class="font-bold text-cyan-300 mb-1">Congelar</h4>
+          <p class="text-xs text-indigo-200 leading-relaxed">Paralisa completamente todos os Glitches do labirinto durante 4 segundos.</p>
+        </div>
+
+        <div class="bg-cardDark border border-indigo-800/70 rounded-2xl p-5 text-center hover:-translate-y-1 transition-transform">
+          <div class="text-3xl mb-3">🧲</div>
+          <h4 class="font-bold text-pink-400 mb-1">Ímã</h4>
+          <p class="text-xs text-indigo-200 leading-relaxed">Atrai automaticamente todas as Faíscas em um raio de 5x5 blocos ao redor por 7s.</p>
+        </div>
+
+        <div class="bg-cardDark border border-indigo-800/70 rounded-2xl p-5 text-center hover:-translate-y-1 transition-transform sm:col-span-2 lg:col-span-1">
+          <div class="text-3xl mb-3">💰</div>
+          <h4 class="font-bold text-amber-400 mb-1">Pontos x2</h4>
+          <p class="text-xs text-indigo-200 leading-relaxed">Dobra toda pontuação obtida ao coletar Faíscas, poderes ou derrotar Glitches por 8s.</p>
+        </div>
+      </div>
+
+      <!-- Card de Controles Multiplataforma -->
+      <div class="bg-gradient-to-r from-cardDark via-[#1b1b47] to-cardDark border border-indigo-500/30 rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div>
+          <h4 class="text-lg font-bold text-white mb-2">Controles Híbridos (PC &amp; Celular)</h4>
+          <p class="text-sm text-indigo-200">
+            O jogo detecta automaticamente o dispositivo: jogue pelo teclado no computador ou use gestos de deslizar (swipe) e o D-Pad virtual em telas sensíveis ao toque.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3 shrink-0">
+          <span class="px-4 py-2 rounded-xl bg-bgDark/90 border border-indigo-700 text-xs font-mono text-neonYellow">⌨️ Setas / WASD</span>
+          <span class="px-4 py-2 rounded-xl bg-bgDark/90 border border-indigo-700 text-xs font-mono text-neonCyan">📱 Swipe / D-Pad</span>
+          <span class="px-4 py-2 rounded-xl bg-bgDark/90 border border-indigo-700 text-xs font-mono text-neonPurple">🔊 Áudio Mute/Unmute</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. FLUXOGRAMA DO JOGO ==================== -->
+  <section id="fluxograma" class="py-16 sm:py-24 px-4 sm:px-6 border-t border-indigo-950/80">
+    <div class="max-w-5xl mx-auto">
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <span class="text-xs font-bold tracking-widest uppercase text-neonCyan">Lógica de Programação</span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-2 mb-4">Fluxograma de Execução do Jogo</h2>
+        <p class="text-indigo-200 text-sm sm:text-base">
+          Diagrama completo ilustrando o ciclo de estados, o <em>Game Loop</em> a 60 FPS e as árvores de decisão que controlam colisões, vidas e progressão de capítulos.
+        </p>
+      </div>
+
+      <!-- Diagrama Visual Estruturado -->
+      <div class="bg-panelDark/70 border border-indigo-500/30 rounded-3xl p-6 sm:p-10 shadow-2xl">
+        
+        <!-- ETAPA 1: INÍCIO -->
+        <div class="max-w-md mx-auto">
+          <div class="bg-gradient-to-r from-neonYellow to-amber-400 text-bgDark font-extrabold text-center py-3.5 px-6 rounded-full shadow-lg text-sm sm:text-base">
+            1. INÍCIO / TELA DE APRESENTAÇÃO
+            <span class="block text-xs font-semibold opacity-80">Slides educativos, nome do aluno e turma</span>
+          </div>
+          <div class="flow-arrow-down"></div>
+        </div>
+
+        <!-- ETAPA 2: PRÓLOGO -->
+        <div class="max-w-md mx-auto">
+          <div class="bg-cardDark border-2 border-indigo-400 text-white text-center py-3.5 px-6 rounded-2xl shadow-md">
+            <div class="font-bold text-sm sm:text-base">2. Prólogo e Introdução do Capítulo</div>
+            <div class="text-xs text-indigo-300 mt-1">Exibe narrativa do Capítulo atual (1, 2 ou 3) via overlay</div>
+          </div>
+          <div class="flow-arrow-down"></div>
+        </div>
+
+        <!-- ETAPA 3: CARREGAMENTO DO MAPA -->
+        <div class="max-w-md mx-auto">
+          <div class="bg-cardDark border-2 border-neonCyan text-white text-center py-3.5 px-6 rounded-2xl shadow-md">
+            <div class="font-bold text-sm sm:text-base text-neonCyan">3. Carregamento do Mapa (Grid 19x15) e Entidades</div>
+            <div class="text-xs text-indigo-200 mt-1">Espelha matriz de paredes, conta Faíscas (dots) e posiciona Pixel e Glitches</div>
+          </div>
+          <div class="flow-arrow-down"></div>
+        </div>
+
+        <!-- ETAPA 4: GAME LOOP PRINCIPAL -->
+        <div class="border-2 border-dashed border-neonPurple/70 rounded-3xl p-5 sm:p-7 bg-bgDark/60 relative">
+          <div class="inline-block px-3 py-1 rounded-full bg-neonPurple text-white text-xs font-bold tracking-wider mb-4">
+            ↻ LOOP PRINCIPAL (requestAnimationFrame • ~60 FPS)
+          </div>
+
+          <!-- Passo 4A: Entradas e IA -->
+          <div class="max-w-lg mx-auto bg-cardDark border border-purple-400/50 rounded-2xl p-4 text-center">
+            <div class="font-bold text-sm sm:text-base text-white">4. Leitura de Controles (Teclado/Touch) + IA dos Glitches</div>
+            <p class="text-xs text-indigo-300 mt-1">
+              Calcula movimento suave com <code>delta-time</code>, temporizadores de poderes e rota de perseguição dos inimigos.
+            </p>
+          </div>
+
+          <div class="flow-arrow-down"></div>
+
+          <!-- Passo 4B: Verificação de Colisões -->
+          <div class="max-w-md mx-auto bg-indigo-950 border-2 border-amber-400 rounded-2xl p-3.5 text-center mb-6">
+            <div class="font-bold text-sm sm:text-base text-neonYellow">5. Verificação de Colisões no Grid</div>
+          </div>
+
+          <!-- RAMIFICAÇÕES DE DECISÃO (3 COLUNAS) -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            
+            <!-- RAMO A: FAÍSCA OU PODER -->
+            <div class="bg-cardDark/90 border border-emerald-500/40 rounded-2xl p-4 flex flex-col justify-between">
+              <div>
+                <div class="text-xs font-bold uppercase text-emerald-400 mb-2 flex items-center gap-1.5">
+                  <span>◆</span> Decisão A: Pegou Faísca / Poder?
+                </div>
+                <div class="bg-bgDark/80 rounded-xl p-3 text-xs text-indigo-200 space-y-1.5 border border-emerald-500/20">
+                  <p><strong class="text-white">• Faísca comum (.):</strong> +10 pts e reduz contador.</p>
+                  <p><strong class="text-white">• Faísca grande (o):</strong> +50 pts e ativa modo assustado (7s).</p>
+                  <p><strong class="text-white">• Fragmento de Código:</strong> +100 pts e ativa efeito especial (⚡🛡️❄️🧲💰).</p>
+                </div>
+              </div>
+              <div class="mt-3 text-center text-[11px] font-mono text-emerald-300 bg-emerald-950/50 py-1.5 rounded-lg">
+                → Atualiza HUD e Pontuação
+              </div>
+            </div>
+
+            <!-- RAMO B: COLISÃO COM GLITCH -->
+            <div class="bg-cardDark/90 border border-rose-500/40 rounded-2xl p-4 flex flex-col justify-between">
+              <div>
+                <div class="text-xs font-bold uppercase text-rose-400 mb-2 flex items-center gap-1.5">
+                  <span>◆</span> Decisão B: Colidiu com Glitch?
+                </div>
+                <div class="bg-bgDark/80 rounded-xl p-3 text-xs text-indigo-200 space-y-2 border border-rose-500/20">
+                  <p><span class="text-neonCyan font-bold">1. Poder Grande Ativo?</span> → Derrota Glitch (+200 pts) e envia ao centro.</p>
+                  <p><span class="text-sky-400 font-bold">2. Escudo Ativo?</span> → Quebra o Escudo e repele o Glitch sem perder vida.</p>
+                  <p><span class="text-rose-400 font-bold">3. Sem proteção?</span> → Perde 1 Vida (<code>lives--</code>).</p>
+                </div>
+              </div>
+              <div class="mt-3 bg-rose-950/60 border border-rose-500/30 rounded-lg p-2 text-center text-[11px]">
+                <strong class="text-rose-300">Vidas == 0?</strong><br/>
+                <span class="text-white">SIM:</span> Tela Game Over (Reinicia Capítulo)<br/>
+                <span class="text-white">NÃO:</span> Reposiciona Pixel e continua
+              </div>
+            </div>
+
+            <!-- RAMO C: TODAS AS FAÍSCAS COLETADAS -->
+            <div class="bg-cardDark/90 border border-neonYellow/50 rounded-2xl p-4 flex flex-col justify-between">
+              <div>
+                <div class="text-xs font-bold uppercase text-neonYellow mb-2 flex items-center gap-1.5">
+                  <span>◆</span> Decisão C: Faíscas == 0?
+                </div>
+                <div class="bg-bgDark/80 rounded-xl p-3 text-xs text-indigo-200 space-y-2 border border-neonYellow/20">
+                  <p><strong class="text-white">• Ainda restam Faíscas:</strong> Renderiza quadro no Canvas e repete o loop.</p>
+                  <p><strong class="text-neonCyan">• Capítulos 1 ou 2 concluídos:</strong> Exibe história de transição e avança para o próximo capítulo.</p>
+                  <p><strong class="text-neonYellow">• Capítulo 3 concluído:</strong> Reacende o Núcleo! Salva recorde no <code>localStorage</code>.</p>
+                </div>
+              </div>
+              <div class="mt-3 text-center text-[11px] font-bold text-bgDark bg-neonYellow py-1.5 rounded-lg">
+                ★ VITÓRIA FINAL &amp; FIM DE JOGO
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. COMO FOI FEITO ==================== -->
+  <section id="como-foi-feito" class="py-16 sm:py-24 px-4 sm:px-6 border-t border-indigo-950/80 bg-panelDark/30">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <span class="text-xs font-bold tracking-widest uppercase text-neonPurple">Arquitetura &amp; Engenharia</span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-2 mb-4">Como o Jogo Foi Feito</h2>
+        <p class="text-indigo-200 text-sm sm:text-base leading-relaxed">
+          Todo o jogo foi construído em <strong>arquitetura Single-File</strong> (arquivo único leve, com menos de 15 KB e zero bibliotecas externas), garantindo carregamento instantâneo em qualquer navegador ou celular.
+        </p>
+      </div>
+
+      <!-- 3 Pilares Tecnológicos -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+        <!-- HTML5 -->
+        <div class="bg-cardDark border border-orange-500/30 rounded-2xl p-6">
+          <div class="w-12 h-12 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center font-extrabold text-lg mb-4">
+            HTML5
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Canvas 2D &amp; Estrutura HUD</h3>
+          <p class="text-sm text-indigo-200/85 leading-relaxed">
+            Utiliza a tag <code>&lt;canvas&gt;</code> para desenhar dinamicamente o labirinto, animar a boca de Pixel com funções trigonométricas (<code>Math.sin</code>), desenhar os olhos direcionais dos Glitches e exibir overlays narrativos sem recarregar a página.
+          </p>
+        </div>
+
+        <!-- CSS3 -->
+        <div class="bg-cardDark border border-sky-500/30 rounded-2xl p-6">
+          <div class="w-12 h-12 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center font-extrabold text-lg mb-4">
+            CSS3
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Design Responsivo &amp; Touch</h3>
+          <p class="text-sm text-indigo-200/85 leading-relaxed">
+            Emprega CSS Variables (<code>:root</code>), Flexbox e CSS Grid para criar o D-Pad virtual. Media queries inteligentes (<code>@media (hover:hover) and (pointer:fine)</code>) ocultam os botões virtuais no PC e os exibem automaticamente no celular.
+          </p>
+        </div>
+
+        <!-- JavaScript -->
+        <div class="bg-cardDark border border-yellow-500/30 rounded-2xl p-6">
+          <div class="w-12 h-12 rounded-xl bg-yellow-500/20 text-neonYellow flex items-center justify-center font-extrabold text-lg mb-4">
+            JS ES6+
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Motor Gráfico, IA &amp; Áudio</h3>
+          <p class="text-sm text-indigo-200/85 leading-relaxed">
+            Gerencia o <em>Game Loop</em> independente de taxa de atualização (<em>delta-time</em>), gera o mapa simétrico por espelhamento de strings, controla a IA dos inimigos e sintetiza efeitos sonoros via <strong>Web Audio API</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Detalhes Técnicos Aprofundados -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-bgDark/90 border border-indigo-800/60 rounded-2xl p-6">
+          <h4 class="font-bold text-neonCyan mb-2 flex items-center gap-2">
+            <span>🧠</span> Inteligência Artificial dos Glitches
+          </h4>
+          <p class="text-xs sm:text-sm text-indigo-200/90 leading-relaxed">
+            Cada Glitch decide sua direção nos cruzamentos avaliando a distância euclidiana até Pixel. Enquanto o Glitch vermelho persegue diretamente a posição atual, o segundo antecipa 3 casas à frente do movimento de Pixel, e o quarto recua quando chega muito perto — criando comportamentos distintos como no arcade clássico.
+          </p>
+        </div>
+
+        <div class="bg-bgDark/90 border border-indigo-800/60 rounded-2xl p-6">
+          <h4 class="font-bold text-neonYellow mb-2 flex items-center gap-2">
+            <span>🎹</span> Áudio Sintetizado sem Arquivos MP3
+          </h4>
+          <p class="text-xs sm:text-sm text-indigo-200/90 leading-relaxed">
+            Em vez de carregar arquivos de som externos, o jogo utiliza <code>AudioContext</code> nativo do navegador para gerar ondas sonoras (<code>square</code>, <code>triangle</code> e <code>sawtooth</code>) com decaimento exponencial de frequência para cada Faísca, poder coletado ou derrota.
+          </p>
+        </div>
+      </div>
+
+      <!-- CTA Final -->
+      <div class="mt-16 text-center">
+        <button onclick="openGameModal()" class="px-8 py-4 rounded-full bg-neonYellow hover:bg-yellow-300 text-bgDark font-extrabold text-base sm:text-lg transition-all transform hover:scale-105 glow-yellow inline-flex items-center gap-3 cursor-pointer">
+          <span>🕹️</span> Testar o Jogo Agora Mesmo
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== RODAPÉ ==================== -->
+  <footer class="border-t border-indigo-950 py-8 px-4 text-center text-xs text-indigo-400">
+    <p class="font-semibold text-indigo-200 mb-1">Pixel e o Núcleo Apagado — Trabalho Escolar Interativo</p>
+    <p>Desenvolvido com HTML5 Canvas, CSS3 e JavaScript Puro.</p>
+  </footer>
+
+  <!-- ==================== 5. MODAL INTERATIVO COM O JOGO COMPLETO ==================== -->
+  <div id="gameModal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-2 sm:p-4">
+    
+    <!-- Barra Superior do Modal -->
+    <div class="w-full max-w-[520px] flex items-center justify-between bg-panelDark border border-indigo-500/40 rounded-t-2xl px-4 py-3">
+      <div class="flex items-center gap-2">
+        <span class="w-3 h-3 rounded-full bg-neonYellow animate-pulse"></span>
+        <span class="font-bold text-sm text-white">Pixel e o Núcleo Apagado</span>
+      </div>
+      <button onclick="closeGameModal()" class="px-3.5 py-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white text-xs font-bold transition-colors cursor-pointer">
+        ✕ Fechar Jogo
+      </button>
+    </div>
+
+    <!-- Container do Iframe isolado para rodar o código exato e completo do jogo sem conflitos -->
+    <div class="w-full max-w-[520px] h-[82vh] max-h-[660px] bg-[#0a0a18] border-x border-b border-indigo-500/40 rounded-b-2xl overflow-hidden shadow-2xl">
+      <iframe id="gameFrame" title="Pixel e o Núcleo Apagado" class="w-full h-full border-0"></iframe>
+    </div>
+  </div>
+
+  <!-- ==================== SCRIPT DE CONTROLE DO MODAL E INJEÇÃO DO JOGO ==================== -->
+  <script>
+    // Código completo e original do jogo "Pixel e o Núcleo Apagado"
+    const GAME_SOURCE_CODE = `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pixel e o Núcleo Apagado</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a18;--fg:#f1f1ff;--ac:#ffd400;--pn:#16163a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px}
+#hud{display:flex;justify-content:space-between;width:100%;max-width:480px;font-weight:700;font-size:14px;letter-spacing:.04em}
+#hud span{color:var(--ac)}
+#wrap{position:relative;width:100%;max-width:480px}
+canvas{width:100%;display:block;background:#05050f;border-radius:12px;touch-action:none}
+#ov{position:absolute;inset:0;background:rgba(6,6,20,.92);border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;gap:12px;overflow:auto}
+#ov h2{margin:0;color:var(--ac);font-size:22px}
+#ov p{margin:0;line-height:1.5;font-size:15px;max-width:380px}
+button{font:inherit;font-weight:700;background:var(--ac);color:#111;border:0;border-radius:999px;padding:10px 26px;cursor:pointer}
+#ov input{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid #444;background:#1c1c3c;color:var(--fg);width:100%;max-width:260px;margin:4px 0;text-align:center}
+#dp{display:grid;grid-template-columns:repeat(3,60px);grid-template-rows:repeat(2,52px);gap:6px}
+#dp button{padding:0;border-radius:12px;background:var(--pn);color:var(--fg);font-size:20px}
+#dp button:active{background:#2b2b66}
+@media (hover:hover) and (pointer:fine){#dp{display:none}}
+</style></head><body>
+<div id="hud"><div>PONTOS <span id="sc">0</span></div><div id="ch"></div><div>VIDAS <span id="lv">3</span> <b id="snd" style="cursor:pointer">🔊</b></div></div>
+<div id="wrap"><canvas id="c"></canvas><div id="ov"></div></div>
+<div id="dp"><span></span><button data-d="u">▲</button><span></span><button data-d="l">◀</button><button data-d="d">▼</button><button data-d="r">▶</button></div>
+<script>
+const C=24,W=19,H=15,cv=document.getElementById('c'),x=cv.getContext('2d');
+cv.width=W*C;cv.height=H*C;
+const half=["##########","#o...#....","#.##.#.##.","#.........","#.##.###..","#....#....","####.#.##.","#........."];
+const map=[0,1,2,3,4,5,6,7,6,5,4,3,2,1,0].map(i=>{const h=half[i];return h+[...h.slice(0,9)].reverse().join('')});
+const CH=[
+{n:"Capítulo 1 — Os Corredores",wc:"#3b6cff",g:2,gs:4.0,chase:.55,
+ intro:"Pixel entra nos corredores silenciosos. Dois Glitches vigiam a entrada. “Se eu recolher todas as Faíscas, a luz volta”, ela sussurra. As Faíscas grandes assustam os Glitches. Pelo caminho, Pixel também encontra Fragmentos de Código, itens que dão poderes: ⚡ Turbo, 🛡️ Escudo, ❄️ Congelar, 🧲 Ímã e 💰 Pontos x2.",
+ outro:"Os corredores voltam a brilhar. Do fundo do prédio vem um sussurro: “Os Arquivos... lembre-se dos Arquivos...”"},
+{n:"Capítulo 2 — Os Arquivos Perdidos",wc:"#a84bff",g:3,gs:4.6,chase:.7,
+ intro:"Nas salas de memória, três Glitches rondam, mais rápidos e mais espertos. Cada Faísca recuperada devolve uma lembrança aos moradores de Pixelândia.",
+ outro:"As memórias voltam, uma a uma. Então uma voz grave ecoa: “Venha ao Núcleo, Pixel. Eu estou esperando por você há muito tempo.”"},
+{n:"Capítulo 3 — O Núcleo",wc:"#ff4b6e",g:4,gs:5.2,chase:.82,
+ intro:"No coração de Pixelândia, quatro Glitches protegem o Núcleo apagado. O vermelho é o Mestre dos Glitches. Recolha as últimas Faíscas e reacenda a luz!",
+ outro:""}];
+const cols=["#ff3b3b","#ff8fd1","#38e8ff","#ffa63b"];
+let lv=0,score=0,sStart=0,lives=3,grid,dots,pac,gh,power=0,ready=0,state="story",t=0,item=null,itemT=5,best=0,fx={turbo:0,shield:0,freeze:0,magnet:0,dbl:0};
+const $=id=>document.getElementById(id),ov=$("ov");
+const wall=(a,b)=>b<0||b>=H||a<0||a>=W||map[b][a]=="#";
+const pos=e=>[e.cx+e.dx*e.p,e.cy+e.dy*e.p];
+function hud(){$("sc").textContent=score;$("lv").textContent="♥".repeat(lives);$("ch").textContent="Cap. "+(lv+1)+"/3 · ★ "+best}
+function show(title,text,btn,cb){state="story";ov.style.display="flex";ov.innerHTML="<h2>"+title+"</h2><p>"+text+"</p><button>"+btn+"</button>";ov.querySelector("button").onclick=()=>{ov.style.display="none";cb()}}
+function chapterIntro(){const L=CH[lv];show(L.n,L.intro,"Começar",load)}
+function prologue(){show("Pixel e o Núcleo Apagado","Em Pixelândia, tudo brilha graças ao Núcleo, um coração de luz escondido no centro do mundo. Uma noite, o Núcleo piscou... e apagou. Os Glitches, criaturas feitas de erros e estática, invadiram tudo e espalharam as Faíscas de energia pelo chão. Só Pixel, a pequena zeladora amarela, continua acordada. Ela precisa recolher todas as Faíscas e reacender o Núcleo antes do amanhecer.","Iniciar aventura",chapterIntro)}
+function resetPos(){
+ pac={cx:9,cy:11,dx:0,dy:0,p:0,wx:0,wy:0,face:0};
+ gh=Array.from({length:CH[lv].g},(_,i)=>({cx:[9,7,11,5][i],cy:7,dx:0,dy:0,p:0,col:cols[i],wait:0}));
+ ready=1.5;power=0;item=null;itemT=5;fx={turbo:0,shield:0,freeze:0,magnet:0,dbl:0}}
+function load(){grid=map.map(r=>r.split(""));dots=0;grid.forEach(r=>r.forEach(c=>{if(c=="."||c=="o")dots++}));lives=3;sStart=score;resetPos();state="play";hud()}
+function eat(){
+ if(item&&item.cx==pac.cx&&item.cy==pac.cy){fx[item.type]=PW[item.type].d;beep(880,.15,"triangle",.08);beep(1320,.2,"triangle",.08);add(100);msg=PW[item.type].n;msgT=1.5;item=null;hud()}
+ const c=grid[pac.cy][pac.cx];
+ if(c=="."){add(10);beep(520,.04,"square",.02)}else if(c=="o"){add(50);power=7;beep(200,.3,"sawtooth",.06)}else return;
+ grid[pac.cy][pac.cx]=" ";dots--;hud()}
+function ppick(e){eat();
+ if(!wall(e.cx+e.wx,e.cy+e.wy)&&(e.wx||e.wy)){e.dx=e.wx;e.dy=e.wy}
+ else if(wall(e.cx+e.dx,e.cy+e.dy)){e.dx=0;e.dy=0}
+ if(e.dx||e.dy)e.face=Math.atan2(e.dy,e.dx)}
+const DS=[[1,0],[-1,0],[0,1],[0,-1]];
+function gpick(g){
+ let o=DS.filter(d=>!wall(g.cx+d[0],g.cy+d[1]));
+ const nb=o.filter(d=>!(d[0]==-g.dx&&d[1]==-g.dy));if(nb.length)o=nb;
+ const gi=gh.indexOf(g);let tx=pac.cx+(gi==1?pac.dx*3:0),ty=pac.cy+(gi==1?pac.dy*3:0);
+ if(gi==3&&(g.cx-pac.cx)**2+(g.cy-pac.cy)**2<25){tx=1;ty=13}
+ const dist=d=>(g.cx+d[0]-tx)**2+(g.cy+d[1]-ty)**2;
+ let d;
+ if(power>0||Math.random()>CH[lv].chase)d=o[Math.random()*o.length|0];
+ else d=o.reduce((b,c)=>dist(c)<dist(b)?c:b);
+ g.dx=d[0];g.dy=d[1]}
+function step(e,sp,dt,pick){
+ if(!e.dx&&!e.dy){pick(e);e.p=0;return}
+ e.p+=sp*dt;
+ while(e.p>=1){e.cx+=e.dx;e.cy+=e.dy;e.p-=1;pick(e);if(!e.dx&&!e.dy){e.p=0;break}}}
+function dir(wx,wy){if(state!="play")return;
+ if((wx&&wx==-pac.dx)||(wy&&wy==-pac.dy)){if(pac.p>0){pac.cx+=pac.dx;pac.cy+=pac.dy;pac.dx=-pac.dx;pac.dy=-pac.dy;pac.p=1-pac.p;pac.face=Math.atan2(pac.dy,pac.dx)}}
+ pac.wx=wx;pac.wy=wy}
+function update(dt){
+ t+=dt;
+ if(state!="play"||ready>0){ready-=dt;return}
+ if(power>0)power-=dt;for(const k in fx)if(fx[k]>0)fx[k]-=dt;if(msgT>0)msgT-=dt;spawn(dt);if(fx.magnet>0)mag();
+ step(pac,fx.turbo>0?8.5:6,dt,ppick);
+ for(const g of gh){
+  if(g.wait>0){g.wait-=dt;continue}if(fx.freeze>0)continue;
+  step(g,power>0?2.8:CH[lv].gs,dt,gpick);
+  const a=pos(g),b=pos(pac);
+  if(Math.hypot(a[0]-b[0],a[1]-b[1])<.6){
+   if(power>0){add(200);beep(700,.2,"square",.06);g.cx=9;g.cy=7;g.dx=g.dy=0;g.p=0;g.wait=2;hud()}
+   else if(fx.shield>0){fx.shield=0;beep(300,.2,"triangle",.08);g.cx=9;g.cy=7;g.dx=g.dy=0;g.p=0;g.wait=1.5;msg="ESCUDO QUEBROU!";msgT=1.2}
+   else{lives--;beep(110,.6,"sawtooth",.08);hud();if(lives<=0){over();return}resetPos();return}}}
+ if(dots<=0)win()}
+const PW={turbo:{ic:"⚡",n:"TURBO!",d:6},shield:{ic:"🛡️",n:"ESCUDO!",d:12},freeze:{ic:"❄️",n:"CONGELOU!",d:4},magnet:{ic:"🧲",n:"ÍMÃ!",d:7},dbl:{ic:"💰",n:"PONTOS x2!",d:8}};
+let msg="",msgT=0,AC,mute=false,aluno="",turma="";
+function add(n){score+=n*(fx.dbl>0?2:1)}
+const esc=s=>s.replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const SL=[
+["Sobre o projeto","Este jogo foi criado como trabalho escolar. É inspirado no clássico Pac-Man, mas tem história própria, três capítulos e poderes especiais."],
+["Como foi feito","Tecnologias usadas:<br>HTML, para a estrutura<br>CSS, para o visual<br>JavaScript, para a lógica e a animação no Canvas"],
+["História e objetivo","Pixel precisa recolher todas as Faíscas e reacender o Núcleo, fugindo dos Glitches. A história tem começo, meio e fim, em 3 capítulos."],
+["Poderes","⚡ Turbo: corre mais rápido<br>💰 Pontos x2: pontua em dobro<br>🛡️ Escudo: aguenta um ataque<br>❄️ Congelar: para os Glitches<br>🧲 Ímã: puxa as Faíscas"],
+["Como jogar","Computador: setas ou WASD<br>Celular: deslize na tela ou use os botões<br>Pegue as Faíscas grandes para assustar e comer os Glitches"]];
+function slides(i){
+ if(i==0)return show("Pixel e o Núcleo Apagado","Trabalho escolar<br>Jogo estilo Pac-Man com história<br><br><input id='nm' placeholder='Seu nome'><input id='tm' placeholder='Turma ou matéria'>","Iniciar apresentação",()=>{aluno=$("nm").value.trim();turma=$("tm").value.trim();slides(1)});
+ const s=SL[i-1],n=SL.length;
+ show(s[0]+" ("+i+"/"+n+")",s[1]+(aluno?"<br><br><small>"+esc(aluno)+(turma?" · "+esc(turma):"")+"</small>":""),i<n?"Próximo":"Jogar!",()=>i<n?slides(i+1):prologue())}
+function beep(f,d=.1,ty="square",v=.05){if(mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+function spawn(dt){
+ if(item){item.life-=dt;if(item.life<=0)item=null;return}
+ itemT-=dt;if(itemT>0)return;
+ let a=0,b,c;do{b=1+Math.random()*(W-2)|0;c=1+Math.random()*(H-2)|0}while(wall(b,c)&&++a<99);
+ if(!wall(b,c))item={cx:b,cy:c,type:Object.keys(PW)[Math.random()*5|0],life:9};
+ itemT=7}
+function mag(){for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const a=pac.cx+i,b=pac.cy+j;if(!wall(a,b)&&grid[b][a]=="."){grid[b][a]=" ";dots--;add(10)}}hud()}
+function saveBest(){if(score>best){best=score;try{localStorage.setItem("pxbest",best)}catch(e){}}hud()}
+function over(){beep(110,.8,"sawtooth",.08);saveBest();score=sStart;hud();show("Os Glitches venceram esta noite","A escuridão avançou, mas Pixel não desiste. Respire fundo e tente o capítulo de novo.","Tentar de novo",load)}
+function win(){beep(660,.15);beep(990,.3);saveBest();
+ if(lv<2){const o=CH[lv].outro;lv++;show("Capítulo concluído!",o,"Continuar",chapterIntro)}
+ else show("FIM — O Núcleo Reacende","Pixel toca o Núcleo e a luz explode por toda Pixelândia. Os Glitches param, a estática se desfaz e eles viram faíscas calmas. O Mestre dos Glitches era o primeiro programa que Pixel consertou e depois esqueceu. “Obrigado por lembrar de mim”, ele diz. Pela primeira vez, ninguém está sozinho no escuro. Pontuação final: "+score+".","Jogar de novo",()=>{lv=0;score=0;hud();prologue()})}
+function draw(){
+ x.fillStyle="#05050f";x.fillRect(0,0,W*C,H*C);
+ if(!grid)return;
+ x.strokeStyle=CH[lv].wc;x.lineWidth=2;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const c=grid[j][i];
+  if(c=="#"){x.strokeRect(i*C+3,j*C+3,C-6,C-6)}
+  else if(c=="."){x.fillStyle="#ffe9a8";x.beginPath();x.arc(i*C+C/2,j*C+C/2,2,0,7);x.fill()}
+  else if(c=="o"){x.fillStyle="#fff";x.beginPath();x.arc(i*C+C/2,j*C+C/2,5+Math.sin(t*8)*1.5,0,7);x.fill()}}
+ const[px,py]=pos(pac),X=(px+.5)*C,Y=(py+.5)*C,m=(pac.dx||pac.dy?Math.abs(Math.sin(t*12)):0)*.7+.05;
+ x.fillStyle="#ffd400";x.beginPath();x.moveTo(X,Y);x.arc(X,Y,C*.42,pac.face+m,pac.face-m+Math.PI*2);x.fill();
+ for(const g of gh){if(g.wait>0)continue;
+  const[a,b]=pos(g),gx=(a+.5)*C,gy=(b+.5)*C,r=C*.42;
+  x.fillStyle=fx.freeze>0?"#9fe8ff":power>0?(power<2&&Math.floor(t*6)%2?"#fff":"#2f5bff"):g.col;
+  x.beginPath();x.arc(gx,gy,r,0,7);x.moveTo(gx-r*.9,gy-r*.3);x.lineTo(gx-r*.8,gy-r*1.35);x.lineTo(gx-r*.2,gy-r*.8);x.moveTo(gx+r*.9,gy-r*.3);x.lineTo(gx+r*.8,gy-r*1.35);x.lineTo(gx+r*.2,gy-r*.8);
+  x.fill();
+  x.fillStyle="#fff";x.beginPath();x.arc(gx-4,gy-3,3,0,7);x.arc(gx+4,gy-3,3,0,7);x.fill();
+  x.fillStyle="#111";x.beginPath();x.arc(gx-4+g.dx*1.2,gy-3+g.dy*1.2,1.6,0,7);x.arc(gx+4+g.dx*1.2,gy-3+g.dy*1.2,1.6,0,7);x.fill();x.strokeStyle="#111";x.lineWidth=2;x.beginPath();x.moveTo(gx-8,gy-9);x.lineTo(gx-1.5,gy-5.5);x.moveTo(gx+8,gy-9);x.lineTo(gx+1.5,gy-5.5);x.stroke();x.beginPath();x.moveTo(gx-6,gy+4);x.lineTo(gx-3,gy+9);x.lineTo(gx,gy+4);x.lineTo(gx+3,gy+9);x.lineTo(gx+6,gy+4);x.fill()}
+ if(item&&(item.life>3||Math.floor(t*8)%2)){x.font="18px system-ui";x.textAlign="center";x.fillStyle="#fff";x.fillText(PW[item.type].ic,(item.cx+.5)*C,(item.cy+.5)*C+7)}
+ if(fx.turbo>0){x.fillStyle="rgba(255,212,0,.25)";for(let q=1;q<=3;q++){x.beginPath();x.arc(X-pac.dx*q*7,Y-pac.dy*q*7,C*.38,0,7);x.fill()}}
+ if(fx.shield>0){x.strokeStyle="#6cf";x.lineWidth=2;x.beginPath();x.arc(X,Y,C*.58,0,7);x.stroke()}
+ if(fx.magnet>0){x.strokeStyle="rgba(255,100,200,.45)";x.lineWidth=1;x.beginPath();x.arc(X,Y,C*2.4,0,7);x.stroke()}
+ let k=0;x.font="12px system-ui";x.textAlign="left";x.fillStyle="#fff";for(const n in fx)if(fx[n]>0)x.fillText(PW[n].ic+Math.ceil(fx[n]),4+k++*42,H*C-5);
+ if(msgT>0){x.font="bold 16px system-ui";x.textAlign="center";x.fillStyle="#fff";x.fillText(msg,W*C/2,6*C)}
+ if(ready>0&&state=="play"){x.fillStyle="#ffd400";x.font="bold 18px system-ui";x.textAlign="center";x.fillText("PREPARE-SE!",W*C/2,8*C+4)}}
+let last=0;
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop)}
+const K={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
+addEventListener("keydown",e=>{const d=K[e.key];if(d){e.preventDefault();dir(d[0],d[1])}});
+const DM={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+document.querySelectorAll("#dp button").forEach(b=>{const f=e=>{e.preventDefault();const d=DM[b.dataset.d];dir(d[0],d[1])};b.addEventListener("touchstart",f,{passive:false});b.addEventListener("mousedown",f)});
+let sx,sy;
+cv.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+cv.addEventListener("touchend",e=>{const t0=e.changedTouches[0],dx=t0.clientX-sx,dy=t0.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;Math.abs(dx)>Math.abs(dy)?dir(dx>0?1:-1,0):dir(0,dy>0?1:-1)});
+$("snd").onclick=()=>{mute=!mute;$("snd").textContent=mute?"🔇":"🔊"};
+try{best=+localStorage.getItem("pxbest")||0}catch(e){}
+hud();slides(0);requestAnimationFrame(loop);
+<\/script></body></html>`;
+
+    const gameModal = document.getElementById('gameModal');
+    const gameFrame = document.getElementById('gameFrame');
+
+    function openGameModal() {
+      gameModal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      // Carrega o jogo limpo no iframe
+      gameFrame.srcdoc = GAME_SOURCE_CODE;
+      // Foca o iframe automaticamente para as setas/WASD funcionarem de imediato
+      gameFrame.onload = () => {
+        try {
+          gameFrame.contentWindow.focus();
+        } catch (e) {}
+      };
+    }
+
+    function closeGameModal() {
+      gameModal.classList.add('hidden');
+      document.body.style.overflow = '';
+      // Limpa o srcdoc para encerrar o áudio e o loop do jogo em segundo plano
+      gameFrame.srcdoc = '';
+    }
+
+    // Fecha o modal ao pressionar ESC
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !gameModal.classList.contains('hidden')) {
+        closeGameModal();
+      }
+    });
+  </script>
+</body>
+</html>
